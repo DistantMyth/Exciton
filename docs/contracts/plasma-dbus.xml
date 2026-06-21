@@ -2,13 +2,15 @@
   Contract: CONTRACT-002
   Status:    DRAFT
   Version:   0.1.0
-  Author:    Role A
-  Consumed:  Role B (generates client bindings)
+  Author:    @anuj (Role A)
+  Consumed:  @srujan (Role B) — generates client bindings
   Notes:     This is the introspection XML for org.kde.PlasmaShell.Introspect, the new
-             D-Bus interface Role A adds to plasmashell. Role B reads this to generate
-             client bindings. Bump Version + open an ADR on any signature change.
-             The methods below are the proposed v0.1 surface — to be signed off before
-             Role A implements in C++ and Role B binds.
+             D-Bus interface Anuj adds to plasmashell. Per ADR-0001, the interface lives in
+             the plasma-workspace fork; the Plasma::Applet base virtuals it calls live in
+             the libplasma fork. Srujan reads this to generate client bindings. Bump
+             Version + open an ADR on any signature change. The methods below are the
+             proposed v0.1 surface — to be signed off before Anuj implements in C++ and
+             Srujan binds.
 -->
 <!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">

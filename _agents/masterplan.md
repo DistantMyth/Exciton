@@ -129,40 +129,49 @@ Rules baked into `instructions`:
 
 ## 6. PLASMA FORK — SOURCE-LEVEL CHANGES REQUIRED (Role A)
 
-1. New D-Bus interface `org.kde.PlasmaShell.Introspect` on plasmashell:
-   `listContainments()`, `listApplets(c)`, `appletInfo(id)`, `appletActions(id)`,
-   `appletCapabilities(id)`.
-2. `Plasma::Applet` capability/action declaration: virtual `supportedCapabilities()`
-   → `{Draggable,Resizable,Rotatable,Configurable,…}` and `supportedActions()` → action
-   defs with JSON param schemas. Ship sane defaults; widgets opt into richer ones.
-3. `Applet::describeSelf()` virtual returning semantic markdown contents (not pixels).
-   Implement progressively: digital clock, launcher, systemtray, weather.
-4. KWin: consolidate/document a clean structured model of workspaces/outputs/tiling +
-   per-surface "supported actions/transforms" metadata.
-5. Central capability/action registry the MCP server enumerates in one call.
-6. Logging hook: every introspection query + action → structured JSONL stream.
+**Three forks** (see ADR-0001). Changes split by where they actually live:
+
+| # | Change | Repo |
+|---|--------|------|
+| 1 | `org.kde.PlasmaShell.Introspect` D-Bus interface (`listContainments()`, `listApplets(c)`, `appletInfo(id)`, `appletActions(id)`, `appletCapabilities(id)`) — **on plasmashell** | **plasma-workspace** |
+| 2 | `Plasma::Applet` base virtuals: `supportedCapabilities()` → `{Draggable,Resizable,Rotatable,Configurable,…}` and `supportedActions()` → action defs with JSON param schemas | **libplasma** |
+| 3 | `Applet::describeSelf()` base virtual (returns semantic markdown) | **libplasma** |
+| 4 | Per-applet `describeSelf()` **overrides** (digital clock, launcher, systemtray, weather) | **plasma-desktop** |
+| 5 | KWin: consolidate/document structured workspaces/outputs/tiling + per-surface metadata | **plasma-workspace** (KWin) |
+| 6 | Central capability/action registry the MCP server enumerates in one call | **plasma-workspace** |
+| 7 | Logging hook: every introspection query + action → JSONL stream | **plasma-workspace** |
+
+Fork repos (all under `DistantMyth` on GitHub):
+- `DistantMyth/Exciton` ← this repo (plasma-desktop fork) — **coordination hub + Role A's per-applet work**
+- `DistantMyth/plasma-workspace` ← plasmashell D-Bus interface, KWin, registry
+- `DistantMyth/libplasma` ← `Plasma::Applet` base virtuals
+
+Cross-repo ABI rule: bump `org.kde.PlasmaShell.Introspect.Version` when (1) or (6) changes;
+bump `Plasma::Applet` ABI (soname) when (2) or (3) changes. Record in an ADR + done.md.
 
 ---
 
 ## 7. HOW THE TEAM COORDINATES
 
-Mono-repo layout (all AI-side code lives in this same repo alongside the fork):
+Mono-repo layout — **Exciton is the coordination hub** (this repo, plasma-desktop fork).
+The other two forks are siblings; check them out alongside:
 
 ```
-plasma-desktop (this repo) /
-├── _agents/            # coordination dir (gitignored before production)
-│   ├── masterplan.md   # THIS spec (canonical; change only via ADR)
-│   ├── BACKLOG.md      # the task board
-│   ├── done.md         # changelog of completed work
-│   ├── bugs.md
-│   ├── roles/          # {A,B,C,D}.md — per-person overlays
-│   └── decisions/      # ADRs: 0001-*.md, …
-├── docs/contracts/     # shared IDLs/schemas (the seams) — all 4 contribute, D drives
-├── harness/            # test session, task harness, HITL viewer, CI   [Role D]
-├── mcp-server/         #                                            [Role B]
-├── orchestrator/       #                                            [Role C]
-└── (existing plasma-desktop source: applets/, kcms/, containments/, …)   [Role A]
+~/Projects/
+├── Exciton/            ← this repo (plasma-desktop fork) — COORDINATION HUB
+│   ├── _agents/        # masterplan.md (THIS), roles/, BACKLOG, done, bugs, decisions/
+│   ├── docs/contracts/ # shared IDLs/schemas (the seams) — all 4, D drives
+│   ├── harness/        # test session, task harness, HITL viewer, CI   [Role D]
+│   ├── mcp-server/     #                                            [Role B]
+│   ├── orchestrator/   #                                            [Role C]
+│   └── (plasma-desktop source: applets/, kcms/, containments/, …)     [Role A: per-applet]
+├── plasma-workspace/   ← sibling fork — plasmashell D-Bus iface, KWin, registry  [Role A]
+└── libplasma/          ← sibling fork — Plasma::Applet base virtuals           [Role A]
 ```
+
+Each dev checks out all three. The AI-side components (harness, mcp-server, orchestrator)
+live only in Exciton. **All coordination happens in Exciton's `_agents/`** — the two sibling
+forks are pure source; no `_agents/` there.
 
 **Sync protocol:**
 1. `git pull`. Diff `_agents/` since your last pull — that's how you learn what changed.
@@ -181,9 +190,10 @@ plasma-desktop (this repo) /
 
 - **Isolated test session, never your real desktop.** Each dev creates a dedicated local
   user (e.g. `plasma-ai`) on their own machine. Under that user, run a **nested
-  `kwin_wayland`** built from the fork + a test `plasmashell`, on its own
+  `kwin_wayland`** built from the forks + a test `plasmashell`, on its own
   `WAYLAND_DISPLAY=wayland-test` and its own D-Bus + AT-SPI2 session buses. Model-driven
-  actions hit ONLY this session.
+  actions hit ONLY this session. **Build order matters: libplasma → plasma-workspace →
+  plasma-desktop** (deps flow down). `kdesrc-build` handles this with a chain config.
 - **Models:** Ollama runs on the host (shared across the test user). Main + triage models
   preloaded per the locked decisions.
 - **MCP server** (Role B's build) is pointed at the test session's buses.

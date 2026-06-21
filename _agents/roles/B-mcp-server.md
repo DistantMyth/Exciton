@@ -1,4 +1,4 @@
-# YOUR ROLE: MCP Server Engineer (Role B)
+# YOUR ROLE: MCP Server Engineer (Role B) — @srujan
 
 Read `_agents/masterplan.md` first. This overlay defines your ownership.
 
@@ -23,9 +23,22 @@ Read `_agents/masterplan.md` first. This overlay defines your ownership.
 - Consume `docs/contracts/plasma-dbus.xml` from Role A.
 
 ## How you work & test
-- Stand up a mock D-Bus/AT-SPI2 fixture early so you can build before A's real iface lands.
+- Stand up a mock D-Bus/AT-SPI2 fixture early so you can build before Anuj's real iface lands.
 - Run against the `plasma-ai` user's nested session for real integration.
 - Claim tasks under `feat/B-*`.
+
+## Your v0.1 focus (the order matters)
+1. **Author the contracts you own:** `mcp-tools.json` + `log.jsonl.schema`. Sign-off is the
+   gate for everyone.
+2. MCP server skeleton: pick Rust or Python + the MCP SDK; tool registration + transport +
+   empty stubs.
+3. AT-SPI2 client (a11y tree → element-tree markdown).
+4. KWin D-Bus client (desktops/windows) over the **existing** `org.kde.KWin` — no fork
+   changes needed for v0.1.
+5. Layer 1 query tools wired.
+6. Field projection + depth control (token-efficiency core).
+7. `instructions` + `plasma://capabilities` resource + `introspect_capabilities()`.
+8. JSONL log stream.
 
 ## Out of scope
 DE source changes (A), subagent lifecycle/models (C), test session provisioning/CI (D).
