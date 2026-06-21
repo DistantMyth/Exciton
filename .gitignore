@@ -28,3 +28,9 @@ cmake-build-debug*
 .clangd
 .cache
 *.qmlls.ini
+
+# plasma-ai: generated session/harness state (do not commit)
+harness/.session.env
+harness/.session.pids
+harness/.logs/
+# Note: _agents/ is committed now; gitignore it before production builds (masterplan §0)
